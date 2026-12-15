@@ -66,3 +66,46 @@ export function words(text) {
 }
 
 export const countWords = (text) => words(text).length;
+
+/**
+ * Group paragraphs into reading sections of about `min`-`max` words, for Easy English.
+ * Uploaded files (PDF slides, notes) often have many one-line paragraphs; very long
+ * paragraphs are split at sentence ends. Each section remembers which paragraphs it covers.
+ * @param {string[]} paragraphs
+ * @returns {{index:number, paraStart:number, paraEnd:number, words:number, text:string}[]}
+ */
+export function sectionize(paragraphs, { min = 150, max = 300 } = {}) {
+  const out = [];
+  let cur = [];
+  let wc = 0;
+  let start = 0;
+  const push = (text, s, e, n) => out.push({ index: out.length, paraStart: s, paraEnd: e, words: n, text });
+  const flush = (end) => { if (cur.length) { push(cur.join('\n\n'), start, end, wc); cur = []; wc = 0; } };
+  paragraphs.forEach((p, i) => {
+    const n = countWords(p);
+    if (cur.length && wc + n > max) flush(i - 1);
+    if (n > max * 1.5) {
+      // One very long paragraph: split it into sentence groups.
+      flush(i - 1);
+      let piece = [];
+      let pw = 0;
+      for (const s of splitSentences(p)) {
+        const sw = countWords(s);
+        if (piece.length && pw + sw > max) { push(piece.join(' '), i, i, pw); piece = []; pw = 0; }
+        piece.push(s); pw += sw;
+      }
+      if (piece.length) push(piece.join(' '), i, i, pw);
+      return;
+    }
+    if (!cur.length) start = i;
+    cur.push(p); wc += n;
+    if (wc >= min) flush(i);
+  });
+  flush(paragraphs.length - 1);
+  // A very short last section joins the one before it (if they come from different paragraphs).
+  const last = out.at(-1), prev = out.at(-2);
+  if (last && prev && last.words < min / 2 && prev.paraEnd < last.paraStart && prev.words + last.words <= max * 1.3) {
+    prev.text += `\n\n${last.text}`; prev.words += last.words; prev.paraEnd = last.paraEnd; out.pop();
+  }
+  return out;
+}

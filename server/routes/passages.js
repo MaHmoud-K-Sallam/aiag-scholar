@@ -6,7 +6,7 @@ import { Router } from 'express';
 import { db } from '../db.js';
 import { AppError, wrap } from '../errors.js';
 import { indexFor } from '../rag.js';
-import { structurePassage, countWords } from '../../shared/text.js';
+import { structurePassage, countWords, sectionize, splitParagraphs } from '../../shared/text.js';
 
 const router = Router();
 
@@ -24,6 +24,8 @@ export function publicPassage(p) {
     level: p.level,
     wordCount: countWords(p.text),
     paragraphs: structurePassage(p.text),
+    // Reading sections for Easy English (groups of small paragraphs; long ones split).
+    sections: sectionize(splitParagraphs(p.text)).map(({ index, paraStart, paraEnd, words }) => ({ index, paraStart, paraEnd, words })),
     chunks: indexFor(p).chunks, // used by "Check the AI" to show sources
   };
 }

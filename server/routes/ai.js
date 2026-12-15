@@ -18,7 +18,7 @@ import { logEvent } from '../logger.js';
 import { requireReading, getSession } from './sessions.js';
 import { getPassage } from './passages.js';
 import * as P from '../prompts.js';
-import { words, splitParagraphs } from '../../shared/text.js';
+import { words, splitParagraphs, sectionize } from '../../shared/text.js';
 
 const router = Router();
 
@@ -223,19 +223,22 @@ router.post('/simplify', wrap(async (req, res) => {
   const session = requireReading(requireString(req.body?.sessionId, 'a session id', { max: 64 }), 'scaffold');
   const passage = getPassage(session.passageId);
   const level = LEVELS.includes(req.body?.level) ? req.body.level : 'B1';
-  const paragraphs = splitParagraphs(passage.text);
-  const i = Number(req.body?.paragraph);
-  if (!Number.isInteger(i) || i < 0 || i >= paragraphs.length) throw new AppError(400, 'Please choose a paragraph of the text.');
+  const sections = sectionize(splitParagraphs(passage.text));
+  const i = Number(req.body?.section);
+  if (!Number.isInteger(i) || i < 0 || i >= sections.length) throw new AppError(400, 'Please choose a section of the text.');
+  const sec = sections[i];
 
-  if (!passage.simplified || passage.simplified.text !== passage.text) passage.simplified = { text: passage.text, items: {} };
+  if (!passage.simplified || passage.simplified.text !== passage.text || passage.simplified.v !== 2) {
+    passage.simplified = { text: passage.text, v: 2, items: {} };
+  }
   const key = `${level}:${i}`;
   let item = passage.simplified.items[key];
   if (!item) {
     checkStudentRate(session.code);
     const index = indexFor(passage);
-    const chunks = index.chunks.filter((c) => c.paragraph === i + 1);
-    const out = await generateJSON(P.simplifyPrompt({ paragraph: paragraphs[i], level, chunks }));
-    const simplified = studentText(out.simplified, 4000);
+    const chunks = index.chunks.filter((c) => c.paragraph >= sec.paraStart + 1 && c.paragraph <= sec.paraEnd + 1);
+    const out = await generateJSON({ ...P.simplifyPrompt({ paragraph: sec.text, level }), timeoutMs: 60_000 });
+    const simplified = studentText(out.simplified, 6000);
     if (!simplified) throw new AppError(502, 'The AI could not simplify this paragraph. Please try again.');
     item = {
       simplified,
@@ -246,8 +249,42 @@ router.post('/simplify', wrap(async (req, res) => {
     passage.simplified.items[key] = item;
     save();
   }
-  logEvent(session, 'simplify_paragraph', { paragraph: i + 1, level, attemptedFirst: false });
-  res.json({ paragraph: i, level, ...item });
+  logEvent(session, 'simplify_paragraph', { section: i + 1, paragraphs: `${sec.paraStart + 1}-${sec.paraEnd + 1}`, level, attemptedFirst: false });
+  res.json({ section: i, paraStart: sec.paraStart, paraEnd: sec.paraEnd, original: sec.text, level, ...item });
+}));
+
+/* =====================================================================
+ * PRACTICE ONLY: summary of the whole text in easy English (B1/A2).
+ * Not available in the study, where students write their own summary first
+ * (Study guide), so the research comparison is not affected. Cached per level.
+ * ===================================================================== */
+router.post('/easy-summary', wrap(async (req, res) => {
+  const session = requireReading(requireString(req.body?.sessionId, 'a session id', { max: 64 }), 'scaffold');
+  if (!session.practice) {
+    throw new AppError(403, 'In the study, write your own summary first in the Study guide, then compare it with the AI.');
+  }
+  const passage = getPassage(session.passageId);
+  const level = LEVELS.includes(req.body?.level) ? req.body.level : 'B1';
+  if (!passage.easySummary || passage.easySummary.text !== passage.text) passage.easySummary = { text: passage.text, items: {} };
+  let item = passage.easySummary.items[level];
+  if (!item) {
+    checkStudentRate(session.code);
+    const index = indexFor(passage);
+    const out = await generateJSON({ ...P.easySummaryPrompt({ chunks: index.chunks, level }), timeoutMs: 60_000 });
+    item = {
+      generalIdea: studentText(out.generalIdea, 800),
+      mainIdeas: arr(out.mainIdeas).slice(0, 8).map((m) => ({
+        idea: studentText(m?.idea, 400),
+        subIdeas: arr(m?.subIdeas).map((s) => studentText(s, 300)).filter(Boolean).slice(0, 4),
+        chunkIds: validIds(m?.chunkIds, index),
+      })).filter((m) => m.idea),
+    };
+    if (!item.generalIdea && !item.mainIdeas.length) throw new AppError(502, 'The AI could not summarise this text. Please try again.');
+    passage.easySummary.items[level] = item;
+    save();
+  }
+  logEvent(session, 'easy_summary', { level, attemptedFirst: false });
+  res.json({ level, ...item });
 }));
 
 /* =====================================================================

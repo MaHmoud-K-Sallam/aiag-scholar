@@ -146,24 +146,44 @@ export const LEVEL_GUIDE = {
   A2: 'CEFR A2 (basic): only very common words (about the 1500 most frequent English words), short sentences of about 6-10 words, one idea per sentence, present and past simple where possible',
 };
 
-export function simplifyPrompt({ paragraph, level, chunks }) {
+export function simplifyPrompt({ paragraph, level }) {
   return {
-    system: `${BASE_RULES}
-Task: rewrite ONE paragraph of a C1/C2 academic text in easy English for an Arabic-speaking university student, at ${LEVEL_GUIDE[level]}.
-Keep EVERY idea of the paragraph and the writer's opinion; do not add, remove or change information, and do not add examples that are not in the text.
-Replace difficult words with easier ones and split long sentences.`,
-    prompt: `${excerpts(chunks)}
-
-PARAGRAPH TO SIMPLIFY:
-"${paragraph}"
+    system: `You are AIAG Scholar, a reading tutor for Arabic-speaking university students reading academic English.
+Task: rewrite a part of a C1/C2 academic text in easy English, at ${LEVEL_GUIDE[level]}.
+Rules:
+- Keep EVERY idea and the writer's opinion, in the same order. Do not add, remove or change information, and do not add examples that are not in the text.
+- Replace difficult words with easier ones and split long sentences.
+- If the text is lecture notes or slide lines (titles, bullet points, fragments, formulas), turn them into clear, connected sentences; keep numbers, formulas and technical names exactly.
+- Write ONLY the easy version of the text itself. Never mention paragraphs, paragraph numbers, slides, sections or "the text says".
+- Reply with ONE JSON object only. No markdown.`,
+    prompt: `TEXT TO SIMPLIFY:
+"""
+${paragraph}
+"""
 
 Return JSON:
 {
-  "simplified": "the paragraph rewritten at the requested level",
-  "replacements": [ { "original": "a difficult word or phrase from the paragraph, copied exactly", "simple": "the easier word or phrase you used instead" } ],
-  "chunkIds": ["IDs used"]
+  "simplified": "the text rewritten at the requested level",
+  "replacements": [ { "original": "a difficult word or phrase from the text, copied exactly", "simple": "the easier word or phrase you used instead" } ]
 }
 List up to 10 of the most important replacements.`,
+  };
+}
+
+/* ---------------- Practice only: summary of the whole text in easy English ---------------- */
+export function easySummaryPrompt({ chunks, level }) {
+  return {
+    system: `${BASE_RULES}
+Task: summarise the WHOLE text for an Arabic-speaking university student, in easy English at ${LEVEL_GUIDE[level]}.
+Use only what the text says; keep the writer's main point and opinion.`,
+    prompt: `${excerpts(chunks)}
+
+Return JSON:
+{
+  "generalIdea": "the general idea of the whole text in 1-2 easy sentences",
+  "mainIdeas": [ { "idea": "a main idea, in text order", "subIdeas": ["a supporting detail", "..."], "chunkIds": ["chunk IDs"] } ]
+}
+Use 3 to 7 main ideas with 0 to 3 sub-ideas each.`,
   };
 }
 

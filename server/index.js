@@ -67,8 +67,12 @@ export async function createApp({ dataFile, databaseUrl } = {}) {
   // Serve the built frontend if `npm run build` was run.
   const dist = path.join(config.root, 'dist');
   if (fs.existsSync(dist)) {
-    app.use(express.static(dist, { index: 'index.html', maxAge: '1h' }));
-    app.get('*', (_req, res) => res.sendFile(path.join(dist, 'index.html')));
+    // index.html must never be cached (it points to the newest build); the hashed
+    // files in /assets never change, so they can be cached for a long time.
+    const noCache = (res) => res.setHeader('Cache-Control', 'no-cache');
+    app.use('/assets', express.static(path.join(dist, 'assets'), { immutable: true, maxAge: '365d' }));
+    app.use(express.static(dist, { index: false, maxAge: 0, setHeaders: noCache }));
+    app.get('*', (_req, res) => { noCache(res); res.sendFile(path.join(dist, 'index.html')); });
   }
 
   app.use(errorHandler);

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { splitParagraphs, splitSentences, structurePassage, tokenizeForDisplay } from '../shared/text.js';
+import { splitParagraphs, splitSentences, structurePassage, tokenizeForDisplay, sectionize } from '../shared/text.js';
 import { buildIndex, retrieve, chunkContaining, stem } from '../server/rag.js';
 import { samplePassage } from '../server/data/samplePassage.js';
 import { TEST_BLUEPRINT } from '../shared/instruments.js';
@@ -26,6 +26,19 @@ test('display tokens rebuild the sentence exactly', () => {
   const s = "The model hasn't been instructed; it's efficient.";
   assert.equal(tokenizeForDisplay(s).map((t) => t.text).join(''), s);
   assert.ok(tokenizeForDisplay(s).some((t) => t.isWord && t.text === "hasn't"));
+});
+
+test('sectionize: one-line paragraphs (PDF slides) are grouped; long paragraphs split; nothing lost', () => {
+  const lines = Array.from({ length: 60 }, (_, i) => `Slide line number ${i} explains binary numbers and data.`); // 8 words each
+  const secs = sectionize(lines);
+  assert.ok(secs.length >= 2 && secs.length <= 4, String(secs.length));
+  assert.equal(secs.reduce((a, s) => a + s.words, 0), 60 * 8);
+  assert.equal(secs[0].paraStart, 0);
+  assert.equal(secs.at(-1).paraEnd, 59);
+  const long = Array.from({ length: 80 }, () => 'This sentence has exactly six words.').join(' '); // 480 words
+  const s2 = sectionize([long]);
+  assert.ok(s2.length >= 2);
+  assert.ok(s2.every((s) => s.words <= 300 && s.paraStart === 0 && s.paraEnd === 0));
 });
 
 test('stemmer conflates simple inflections', () => {

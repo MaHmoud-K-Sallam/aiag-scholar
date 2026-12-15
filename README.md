@@ -108,7 +108,11 @@ These features are built so the AI never replaces the student's thinking:
   - Each PowerPoint slide becomes a paragraph.
   - Scanned (image) PDFs and old .doc/.ppt files get a clear message.
   - For long files, "Keep the first 3000 words" trims the text so it can be read in parts.
-- **Easy English (B1 / A2)** (new reader tab): "Simplify" under any paragraph rewrites it at B1 (intermediate) or A2 (basic) level, keeping every idea. The panel shows:
+- **Easy English (B1 / A2)** (new reader tab): the text is grouped into **sections of about 150–300 words**. Small paragraphs, such as PDF slide lines, are joined; very long ones are split. You can:
+  - click **"Simplify section"** under any section, or **"Simplify the whole text"** (section by section, with Stop / Continue);
+  - in **practice mode only**, click **"Summarize in easy English"** for an immediate summary (general idea and main ideas) with sources. In the study, students still write their own summary first (Study guide), so the research comparison is unchanged.
+
+  Slide notes are turned into connected sentences, and numbers and formulas are kept. Each simplified section shows:
   - the easy version, with the easier words highlighted and a 🔊 Listen button
   - a table of hard words and their easy replacements
   - "Now read the original paragraph again", with the hard words highlighted in the real text

@@ -521,26 +521,56 @@ test('easy English: paragraph simplified at the chosen level, cached, logged as 
     replacements: [{ original: 'shortlisted', simple: 'chosen' }, { original: 'reserved', simple: 'kept' }, { original: 'same', simple: 'same' }],
     chunkIds: ['C1'],
   });
-  const r = await h.api('POST', '/ai/simplify', { sessionId: st.sessionId, paragraph: 0, level: 'A2' });
+  const r = await h.api('POST', '/ai/simplify', { sessionId: st.sessionId, section: 0, level: 'A2' });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(r.body.level, 'A2');
   assert.equal(r.body.simplified, 'Computers now help make big choices. For example, they choose who gets a job.', 'chunk IDs removed');
   assert.deepEqual(r.body.replacements.map((x) => x.simple), ['chosen', 'kept'], 'no-op replacements dropped');
   const prompt = h.lastPrompt().body;
   assert.match(prompt.systemInstruction.parts[0].text, /A2 \(basic\)/);
-  assert.match(prompt.contents[0].parts[0].text, /PARAGRAPH TO SIMPLIFY:\n"Algorithms now make/);
+  assert.match(prompt.systemInstruction.parts[0].text, /Never mention paragraphs/);
+  assert.match(prompt.contents[0].parts[0].text, /TEXT TO SIMPLIFY:\n"""\nAlgorithms now make/);
 
   // same paragraph + level for another student: served from cache, no AI call
   const calls = h.requests.length;
-  const again = await h.api('POST', '/ai/simplify', { sessionId: (await studentAtReading(h, 'scaffold')).sessionId, paragraph: 0, level: 'A2' });
+  const again = await h.api('POST', '/ai/simplify', { sessionId: (await studentAtReading(h, 'scaffold')).sessionId, section: 0, level: 'A2' });
   assert.equal(again.body.simplified, r.body.simplified);
   assert.equal(h.requests.length, calls);
-  assert.equal((await h.api('POST', '/ai/simplify', { sessionId: st.sessionId, paragraph: 99 })).status, 400);
+  assert.equal((await h.api('POST', '/ai/simplify', { sessionId: st.sessionId, section: 99 })).status, 400);
 
   const d = await h.api('GET', '/teacher/dashboard?passageId=sample-algorithmic-bias', undefined, h.teacher);
   const row = d.body.rows.find((x) => x.sessionId === st.sessionId);
   assert.equal(row.paragraphsSimplified, 1);
   assert.equal(row.offloadingIndex, 1, 'simplifying without an own attempt counts as offloading');
+});
+
+test('easy summary: only for practice texts (study keeps student-first summary), cached per level', async () => {
+  const study = await studentAtReading(h, 'scaffold');
+  const refused = await h.api('POST', '/ai/easy-summary', { sessionId: study.sessionId, level: 'B1' });
+  assert.equal(refused.status, 403);
+  assert.match(refused.body.error, /Study guide/);
+
+  const s = await h.api('POST', '/students', { consent: true, practiceOnly: true });
+  const add = await h.api('POST', '/practice', { code: s.body.code, title: 'Own', text: OWN_TEXT });
+  const sid = (await h.api('GET', `/practice/${add.body.id}?code=${s.body.code}`)).body.session.id;
+  h.reply({ generalIdea: 'Plagiarism software helps, but a high score is not proof (C1).', mainIdeas: [{ idea: 'Software checks essays', subIdeas: ['compares with databases'], chunkIds: ['C1', 'C9'] }] });
+  const r = await h.api('POST', '/ai/easy-summary', { sessionId: sid, level: 'A2' });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.generalIdea, 'Plagiarism software helps, but a high score is not proof.');
+  assert.deepEqual(r.body.mainIdeas[0].chunkIds, ['C1']);
+  assert.match(h.lastPrompt().body.systemInstruction.parts[0].text, /A2 \(basic\)/);
+  const calls = h.requests.length;
+  await h.api('POST', '/ai/easy-summary', { sessionId: sid, level: 'A2' });
+  assert.equal(h.requests.length, calls, 'second request served from cache');
+});
+
+test('passage view includes reading sections; sections cover all paragraphs in order', async () => {
+  const p = await h.api('GET', '/passages/sample-algorithmic-bias');
+  const secs = p.body.sections;
+  assert.ok(secs.length >= 2 && secs.length <= 5);
+  assert.equal(secs[0].paraStart, 0);
+  assert.equal(secs.at(-1).paraEnd, p.body.paragraphs.length - 1);
+  secs.slice(1).forEach((s, i) => assert.ok(s.paraStart >= secs[i].paraEnd));
 });
 
 test('study guide AI version can be written at A2 level', async () => {
