@@ -512,6 +512,42 @@ test('study guide: AI version only after the student writes their own; saved wit
   assert.equal(row.scaffoldIndex, 1, 'study guide compare counts as help after an attempt');
 });
 
+test('easy English: paragraph simplified at the chosen level, cached, logged as help', async () => {
+  const st = await studentAtReading(h, 'scaffold');
+  h.reply({
+    simplified: 'Computers now help make big choices. For example, they choose who gets a job (C1).',
+    replacements: [{ original: 'shortlisted', simple: 'chosen' }, { original: 'reserved', simple: 'kept' }, { original: 'same', simple: 'same' }],
+    chunkIds: ['C1'],
+  });
+  const r = await h.api('POST', '/ai/simplify', { sessionId: st.sessionId, paragraph: 0, level: 'A2' });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.level, 'A2');
+  assert.equal(r.body.simplified, 'Computers now help make big choices. For example, they choose who gets a job.', 'chunk IDs removed');
+  assert.deepEqual(r.body.replacements.map((x) => x.simple), ['chosen', 'kept'], 'no-op replacements dropped');
+  const prompt = h.lastPrompt().body;
+  assert.match(prompt.systemInstruction.parts[0].text, /A2 \(basic\)/);
+  assert.match(prompt.contents[0].parts[0].text, /PARAGRAPH TO SIMPLIFY:\n"Algorithms now make/);
+
+  // same paragraph + level for another student: served from cache, no AI call
+  const calls = h.requests.length;
+  const again = await h.api('POST', '/ai/simplify', { sessionId: (await studentAtReading(h, 'scaffold')).sessionId, paragraph: 0, level: 'A2' });
+  assert.equal(again.body.simplified, r.body.simplified);
+  assert.equal(h.requests.length, calls);
+  assert.equal((await h.api('POST', '/ai/simplify', { sessionId: st.sessionId, paragraph: 99 })).status, 400);
+
+  const d = await h.api('GET', '/teacher/dashboard?passageId=sample-algorithmic-bias', undefined, h.teacher);
+  const row = d.body.rows.find((x) => x.sessionId === st.sessionId);
+  assert.equal(row.paragraphsSimplified, 1);
+  assert.equal(row.offloadingIndex, 1, 'simplifying without an own attempt counts as offloading');
+});
+
+test('study guide AI version can be written at A2 level', async () => {
+  const st = await studentAtReading(h, 'scaffold');
+  h.reply({ generalIdea: 'x', mainIdeas: [], feedback: {} });
+  await h.api('POST', '/ai/guide', { sessionId: st.sessionId, level: 'A2', generalIdea: 'Algorithms can be unfair because of old data, so people must stay responsible.', mainIdeas: [{ idea: 'Old data is biased', subIdeas: [] }] });
+  assert.match(h.lastPrompt().body.contents[0].parts[0].text, /easy English at CEFR A2/);
+});
+
 test('upload: /extract reads a .docx and rejects unsupported types', async () => {
   const JSZip = (await import('jszip')).default;
   const zip = new JSZip();

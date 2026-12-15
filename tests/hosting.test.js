@@ -29,6 +29,10 @@ test('locally: localhost only, record "local", no cap', () => {
   assert.equal(c.storeId, 'local');
 });
 
+test('DATABASE_URL=none forces the local file', () => {
+  assert.equal(configWith({ DATABASE_URL: 'none' }).databaseUrl, '');
+});
+
 test('database URL pasted from Neon is tidied', () => {
   assert.equal(cleanDbUrl("psql 'postgresql://u:p@h/db?sslmode=require&channel_binding=require'"),
     'postgresql://u:p@h/db?sslmode=verify-full&channel_binding=require');

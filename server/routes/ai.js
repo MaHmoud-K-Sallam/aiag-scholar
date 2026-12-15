@@ -18,7 +18,7 @@ import { logEvent } from '../logger.js';
 import { requireReading, getSession } from './sessions.js';
 import { getPassage } from './passages.js';
 import * as P from '../prompts.js';
-import { words } from '../../shared/text.js';
+import { words, splitParagraphs } from '../../shared/text.js';
 
 const router = Router();
 
@@ -212,6 +212,45 @@ router.post('/vocab/:lookupId/arabic', wrap(async (req, res) => {
 }));
 
 /* =====================================================================
+ * EASY ENGLISH: rewrite one paragraph at B1 or A2 level (CEFR mediation:
+ * meaning made easier through simplification and synonyms). The student
+ * then rereads the original; the request is logged as help.
+ * Results are cached per passage, paragraph and level (one AI call each).
+ * ===================================================================== */
+export const LEVELS = ['B1', 'A2'];
+
+router.post('/simplify', wrap(async (req, res) => {
+  const session = requireReading(requireString(req.body?.sessionId, 'a session id', { max: 64 }), 'scaffold');
+  const passage = getPassage(session.passageId);
+  const level = LEVELS.includes(req.body?.level) ? req.body.level : 'B1';
+  const paragraphs = splitParagraphs(passage.text);
+  const i = Number(req.body?.paragraph);
+  if (!Number.isInteger(i) || i < 0 || i >= paragraphs.length) throw new AppError(400, 'Please choose a paragraph of the text.');
+
+  if (!passage.simplified || passage.simplified.text !== passage.text) passage.simplified = { text: passage.text, items: {} };
+  const key = `${level}:${i}`;
+  let item = passage.simplified.items[key];
+  if (!item) {
+    checkStudentRate(session.code);
+    const index = indexFor(passage);
+    const chunks = index.chunks.filter((c) => c.paragraph === i + 1);
+    const out = await generateJSON(P.simplifyPrompt({ paragraph: paragraphs[i], level, chunks }));
+    const simplified = studentText(out.simplified, 4000);
+    if (!simplified) throw new AppError(502, 'The AI could not simplify this paragraph. Please try again.');
+    item = {
+      simplified,
+      replacements: arr(out.replacements).map((r) => ({ original: str(r?.original, 80), simple: studentText(r?.simple, 80) }))
+        .filter((r) => r.original && r.simple && r.original.toLowerCase() !== r.simple.toLowerCase()).slice(0, 12),
+      chunkIds: chunks.map((c) => c.id),
+    };
+    passage.simplified.items[key] = item;
+    save();
+  }
+  logEvent(session, 'simplify_paragraph', { paragraph: i + 1, level, attemptedFirst: false });
+  res.json({ paragraph: i, level, ...item });
+}));
+
+/* =====================================================================
  * HARD WORDS: highlight words students are likely to find hard (academic or
  * hard to pronounce). Only the words are returned, never their meaning:
  * the student still taps a word and guesses first. Cached per passage.
@@ -262,7 +301,8 @@ router.post('/guide', wrap(async (req, res) => {
   if (!student.mainIdeas.some((m) => countAnyWords(m.idea) >= 3)) {
     throw new AppError(400, 'First write at least one main idea in your own words.');
   }
-  const out = await generateJSON(P.guidePrompt({ chunks: index.chunks, student }));
+  const level = LEVELS.includes(req.body?.level) ? req.body.level : 'B1';
+  const out = await generateJSON(P.guidePrompt({ chunks: index.chunks, student, level }));
   const ai = {
     generalIdea: studentText(out.generalIdea, 800),
     mainIdeas: arr(out.mainIdeas).slice(0, 8).map((m) => ({

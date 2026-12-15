@@ -108,6 +108,13 @@ These features are built so the AI never replaces the student's thinking:
   - Each PowerPoint slide becomes a paragraph.
   - Scanned (image) PDFs and old .doc/.ppt files get a clear message.
   - For long files, "Keep the first 3000 words" trims the text so it can be read in parts.
+- **Easy English (B1 / A2)** (new reader tab): "Simplify" under any paragraph rewrites it at B1 (intermediate) or A2 (basic) level, keeping every idea. The panel shows:
+  - the easy version, with the easier words highlighted and a 🔊 Listen button
+  - a table of hard words and their easy replacements
+  - "Now read the original paragraph again", with the hard words highlighted in the real text
+  - the critical-thinking prompt
+
+  Each paragraph and level is generated once and cached for everyone. Requests are logged (`simplify_paragraph`) and count toward the offloading index, since no own attempt comes first. The study guide's AI summary can also be written at B1 or A2.
 - **Highlight hard words** (Words mode): the AI lists academic or hard-to-pronounce words in the text, and they are only underlined, with **no meanings**. The student still taps a word and guesses first. The list is generated once per passage and cached.
 - **Pronunciation and simpler word**: after the guess, word help also shows an easy respelling (e.g. *dih-FYOOS*), the IPA, a 🔊 Listen button (the browser's own English voice, no API call), and a simpler word with the same meaning here.
 - **Study guide** (new reader tab):

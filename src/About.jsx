@@ -21,13 +21,18 @@ const DESIGN = [
     basis: 'Meaning can be made easier through synonyms, simplification or paraphrasing (Council of Europe, 2020). Answers RQ1: hard academic vocabulary.',
   },
   {
+    feature: 'Easy English (B1 / A2)',
+    does: 'The student taps “Simplify” under a paragraph and reads it rewritten at B1 or A2 level, with a table of hard words and their easy replacements. Then they reread the original paragraph, where the hard words are highlighted.',
+    basis: 'Meaning can be made easier through synonyms, simplification or paraphrasing (Council of Europe, 2020). A lower-level bridge reduces extraneous load (Anggraini, 2026); returning to the original keeps the C1 text as the goal (RQ1).',
+  },
+  {
     feature: 'Highlight hard words',
     does: 'The AI finds academic or hard-to-pronounce words and only underlines them; it gives no meanings. The student still taps and guesses first.',
     basis: 'Points attention to the vocabulary barrier (RQ1) without handing over the answer, so the reasoning stays with the learner (UNESCO, 2023).',
   },
   {
     feature: 'Study guide: student first, then compare',
-    does: 'The student writes the general idea and the main and sub-ideas; only then can they compare with the AI’s version, see what they covered or missed, and check each AI point in the text. Copy, download (.txt) or save as PDF.',
+    does: 'The student writes the general idea and the main and sub-ideas; only then can they compare with the AI’s summary (in B1 or A2 English), see what they covered or missed, and check each AI point in the text. Copy, download (.txt) or save as PDF.',
     basis: 'A ready AI summary would be passive offloading (Gerlich, 2025); writing first keeps ownership of comprehension (Alghamdi & Alghizzi, 2026), and comparing builds critical AI literacy (Anggraini, 2026).',
   },
   {

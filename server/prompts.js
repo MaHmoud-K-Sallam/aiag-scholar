@@ -140,6 +140,33 @@ Return JSON:
   };
 }
 
+/* ---------------- Easy English: one paragraph rewritten at a lower CEFR level ---------------- */
+export const LEVEL_GUIDE = {
+  B1: 'CEFR B1 (intermediate): common everyday and general academic words, sentences of about 10-15 words, simple linking words (because, but, so, however)',
+  A2: 'CEFR A2 (basic): only very common words (about the 1500 most frequent English words), short sentences of about 6-10 words, one idea per sentence, present and past simple where possible',
+};
+
+export function simplifyPrompt({ paragraph, level, chunks }) {
+  return {
+    system: `${BASE_RULES}
+Task: rewrite ONE paragraph of a C1/C2 academic text in easy English for an Arabic-speaking university student, at ${LEVEL_GUIDE[level]}.
+Keep EVERY idea of the paragraph and the writer's opinion; do not add, remove or change information, and do not add examples that are not in the text.
+Replace difficult words with easier ones and split long sentences.`,
+    prompt: `${excerpts(chunks)}
+
+PARAGRAPH TO SIMPLIFY:
+"${paragraph}"
+
+Return JSON:
+{
+  "simplified": "the paragraph rewritten at the requested level",
+  "replacements": [ { "original": "a difficult word or phrase from the paragraph, copied exactly", "simple": "the easier word or phrase you used instead" } ],
+  "chunkIds": ["IDs used"]
+}
+List up to 10 of the most important replacements.`,
+  };
+}
+
 /* ---------------- Hard words (highlight only, no definitions) ---------------- */
 export function hardWordsPrompt({ chunks }) {
   return {
@@ -156,7 +183,7 @@ List at most 15 words, the most useful first. Skip names and very common words.`
 }
 
 /* ---------------- Study guide: student's version first, then compare ---------------- */
-export function guidePrompt({ chunks, student }) {
+export function guidePrompt({ chunks, student, level = 'B1' }) {
   const mine = [
     `GENERAL IDEA: ${student.generalIdea}`,
     ...student.mainIdeas.map((m, i) => `MAIN IDEA ${i + 1}: ${m.idea}${m.subIdeas.length ? `\n${m.subIdeas.map((s) => `  - ${s}`).join('\n')}` : ''}`),
@@ -183,7 +210,8 @@ Return JSON:
     "notSupported": ["short phrases: points in the student's guide that the passage does not support (empty list if none)"]
   }
 }
-Use 3 to 6 main ideas with 1 to 4 sub-ideas each.`,
+Use 3 to 6 main ideas with 1 to 4 sub-ideas each.
+Write "generalIdea", "mainIdeas" and the feedback in easy English at ${LEVEL_GUIDE[level] || LEVEL_GUIDE.B1}.`,
   };
 }
 

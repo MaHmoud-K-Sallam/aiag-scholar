@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '../../api.js';
 import { ErrorBox, ListenButton, Spinner } from '../../components/common.jsx';
 import CriticalPrompt, { SourceCheck } from './CriticalPrompt.jsx';
+import { LevelPicker } from './EasyEnglish.jsx';
 
 const countAny = (t) => (String(t || '').match(/[\p{L}\p{N}]+/gu) || []).length;
 const emptyIdea = () => ({ idea: '', subText: '' });
@@ -19,7 +20,7 @@ const toServer = (general, ideas) => ({
   mainIdeas: ideas.map((m) => ({ idea: m.idea, subIdeas: m.subText.split('\n').map((s) => s.replace(/^\s*[-•*]\s*/, '').trim()).filter(Boolean) })),
 });
 
-export default function StudyGuide({ sessionId }) {
+export default function StudyGuide({ sessionId, level = 'B1', onLevel }) {
   const [loaded, setLoaded] = useState(false);
   const [title, setTitle] = useState('');
   const [general, setGeneral] = useState('');
@@ -60,7 +61,7 @@ export default function StudyGuide({ sessionId }) {
 
   const doCompare = async () => {
     setBusy(true); setErr(null);
-    try { const g = await api('POST', '/ai/guide', { sessionId, ...toServer(general, ideas) }); setCompare({ ai: g.ai, feedback: g.feedback }); } catch (x) { setErr(x); } finally { setBusy(false); }
+    try { const g = await api('POST', '/ai/guide', { sessionId, level, ...toServer(general, ideas) }); setCompare({ ai: g.ai, feedback: g.feedback }); } catch (x) { setErr(x); } finally { setBusy(false); }
   };
 
   /* ---------- export ---------- */
@@ -131,6 +132,7 @@ export default function StudyGuide({ sessionId }) {
       </section>
 
       <ErrorBox error={err} />
+      {onLevel && <LevelPicker level={level} onChange={onLevel} label="AI summary in easy English" />}
       {busy ? <Spinner>Comparing your guide with the text…</Spinner> : (
         <div className="row">
           <button className="primary" disabled={!ready} onClick={doCompare}>{compare ? 'Compare again' : 'Compare with AI'}</button>
@@ -148,8 +150,9 @@ export default function StudyGuide({ sessionId }) {
             {compare.feedback.notSupported.length > 0 && <FeedbackList icon="!" label="Not supported by the text" items={compare.feedback.notSupported} />}
           </div>
           <div className="guide-box ai">
-            <h4>AI version · check it against the text</h4>
+            <h4>AI summary · check it against the text</h4>
             <p style={{ margin: '0 0 8px' }}><b>General idea:</b> {compare.ai.generalIdea}</p>
+            {compare.ai.generalIdea && <div style={{ marginBottom: 8 }}><ListenButton text={`${compare.ai.generalIdea} ${compare.ai.mainIdeas.map((m) => m.idea).join('. ')}`} label="Listen to the summary" /></div>}
             <ol style={{ margin: 0, paddingInlineStart: 20 }}>
               {compare.ai.mainIdeas.map((m, i) => (
                 <li key={i} style={{ marginBottom: 8 }}>

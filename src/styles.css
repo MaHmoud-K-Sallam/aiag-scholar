@@ -198,6 +198,11 @@ label.field { display: block; font-weight: 600; margin-bottom: 6px; }
 .kv dt { color: var(--ink-3); font-weight: 600; }
 .kv dd { margin: 0; }
 
+/* easy English */
+.easy-text { font-family: var(--font-read); font-size: 1.1rem; line-height: 1.8; background: #f6faf9; border: 1px solid #cfe6e1; border-radius: 10px; padding: 12px 14px; }
+.easy-btn { margin: -8px 0 14px; }
+.easy-btn button { font-family: var(--font); }
+
 /* pronunciation box */
 .pron { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #f4f2ec; border-radius: 10px; padding: 10px 14px; }
 .pron-say { font: 700 1.15rem/1.3 var(--font); letter-spacing: .02em; }

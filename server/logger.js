@@ -17,6 +17,7 @@ export const HELP_TYPES = new Set([
   'socratic_hint',     // a hint level requested
   'socratic_reveal',   // answer revealed (always after attempt + hint)
   'study_guide_compare', // AI study guide shown (always after the student's own guide)
+  'simplify_paragraph',  // paragraph rewritten in easy English (B1/A2)
   'standard_summary',  // Standard AI: plain summary
   'standard_translate',// Standard AI: plain translation
 ]);

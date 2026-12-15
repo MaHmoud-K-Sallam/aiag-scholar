@@ -32,7 +32,8 @@ export const config = {
     || (process.env.RENDER_GIT_REPO_SLUG ? `https://${process.env.RENDER_GIT_REPO_SLUG.split('/')[0].toLowerCase()}.github.io` : ''))
     .split(',').map((s) => s.trim().replace(/\/+$/, '')).filter(Boolean),
   // Optional Postgres connection (e.g. a free Neon database). Without it, data is kept in data/db.json.
-  databaseUrl: process.env.DATABASE_URL || '',
+  // DATABASE_URL=none forces the local file even when .env has a database (useful for test runs).
+  databaseUrl: process.env.DATABASE_URL === 'none' ? '' : (process.env.DATABASE_URL || ''),
   // Which record in the database this server uses. Local development and the online
   // server can share one database without overwriting each other ("local" vs "main").
   storeId: process.env.STORE_ID || (IS_PUBLIC ? 'main' : 'local'),

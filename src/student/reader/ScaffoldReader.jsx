@@ -14,9 +14,11 @@ import SentencePanel from './SentencePanel.jsx';
 import VocabPanel from './VocabPanel.jsx';
 import SocraticPanel from './SocraticPanel.jsx';
 import StudyGuide from './StudyGuide.jsx';
+import EasyEnglish from './EasyEnglish.jsx';
 
 const MODES = [
   ['words', 'Words', 'Tap any word you do not know. You will guess first.'],
+  ['easy', 'Easy English', 'Tap “Simplify” under a paragraph to read it in easy English (B1 or A2), then read the original again.'],
   ['sentences', 'Long sentences', 'Tap a long sentence to break it into parts.'],
   ['ask', 'Ask the tutor', 'Ask about the main idea, the argument, or what you can infer.'],
   ['guide', 'Study guide', 'Write the general idea and the main ideas yourself, then compare with the AI.'],
@@ -29,6 +31,9 @@ export default function ScaffoldReader({ session, passage, student, onFinish, pr
   const [panelOpen, setPanelOpen] = useState(false);
   const [saved, setSaved] = useState(new Set());
   const [finishing, setFinishing] = useState(false);
+  const [easyPara, setEasyPara] = useState(null); // paragraph index shown in Easy English
+  const [level, setLevelState] = useState(() => localStorage.getItem('aiag.level') || 'B1');
+  const setLevel = (l) => { setLevelState(l); localStorage.setItem('aiag.level', l); };
   const [hard, setHard] = useState(null);        // Set of hard words (lowercase) once requested
   const [hardBusy, setHardBusy] = useState(false);
   const [hardErr, setHardErr] = useState(null);
@@ -59,7 +64,10 @@ export default function ScaffoldReader({ session, passage, student, onFinish, pr
   const panel = mode === 'ask'
     ? <SocraticPanel sessionId={session.id} />
     : mode === 'guide'
-      ? <StudyGuide sessionId={session.id} />
+      ? <StudyGuide sessionId={session.id} level={level} onLevel={setLevel} />
+      : mode === 'easy'
+        ? <EasyEnglish sessionId={session.id} paragraph={easyPara} level={level} onLevel={setLevel}
+            original={easyPara == null ? '' : passage.paragraphs[easyPara].sentences.map((s) => s.text).join(' ')} />
       : mode === 'words'
       ? (word ? <VocabPanel key={word.key} sessionId={session.id} word={word.word} sentence={word.sentence}
           onSaved={(w) => setSaved((s) => new Set(s).add(w.toLowerCase()))} /> : <Empty text="Tap a word in the passage." />)
@@ -89,7 +97,14 @@ export default function ScaffoldReader({ session, passage, student, onFinish, pr
           <PassageText
             paragraphs={passage.paragraphs}
             hardWords={mode === 'words' ? hard : null}
-            mode={mode === 'ask' || mode === 'guide' ? 'plain' : mode}
+            mode={mode === 'ask' || mode === 'guide' || mode === 'easy' ? 'plain' : mode}
+            paragraphExtra={mode === 'easy' ? (p) => (
+              <div className="easy-btn">
+                <button className={`small ${easyPara === p.index ? 'primary' : ''}`} onClick={() => { setEasyPara(p.index); setPanelOpen(true); }}>
+                  ✨ Simplify paragraph {p.index + 1}
+                </button>
+              </div>
+            ) : undefined}
             activeSentenceId={mode === 'sentences' ? sentence?.id : undefined}
             activeWordKey={mode === 'words' ? word?.key : undefined}
             savedWords={saved}

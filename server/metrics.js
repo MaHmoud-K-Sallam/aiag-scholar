@@ -44,6 +44,7 @@ export function sessionMetrics(session, events = db().events.filter((e) => e.ses
     attemptsBeforeReveal: reveals.length ? mean(reveals.map((e) => e.data?.attemptsBeforeReveal || 0)) : null,
     criticalResponses: count('critical_response'),
     guideCompares: count('study_guide_compare'),
+    paragraphsSimplified: count('simplify_paragraph'),
     hardWordsShown: count('hard_words_shown'),
     checkAiClicks: count('check_ai'),
     standardSummaries: count('standard_summary'),
