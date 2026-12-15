@@ -24,6 +24,9 @@ export const config = {
   corsOrigins: (process.env.CORS_ORIGINS || '').split(',').map((s) => s.trim().replace(/\/+$/, '')).filter(Boolean),
   // Optional Postgres connection (e.g. a free Neon database). Without it, data is kept in data/db.json.
   databaseUrl: process.env.DATABASE_URL || '',
+  // Which record in the database this server uses. Local development and the online
+  // server can share one database without overwriting each other ("local" vs "main").
+  storeId: process.env.STORE_ID || ((process.env.HOST || '127.0.0.1') === '127.0.0.1' ? 'local' : 'main'),
   // Optional safety cap on AI requests per day for the whole app (0 = no cap).
   aiDailyLimit: Number(process.env.AI_DAILY_LIMIT) || 0,
   geminiKey: process.env.GEMINI_API_KEY || '',

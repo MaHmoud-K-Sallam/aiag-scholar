@@ -75,7 +75,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const app = await createApp();
   const server = app.listen(config.port, config.host, () => {
     console.log(`AIAG Scholar on http://${config.host}:${config.port}`);
-    console.log(`Data: ${config.databaseUrl ? 'Postgres (DATABASE_URL)' : config.dataFile}`);
+    console.log(`Data: ${config.databaseUrl ? `Postgres (DATABASE_URL), record "${config.storeId}"` : config.dataFile}`);
     if (!aiConfigured()) console.warn('WARNING: GEMINI_API_KEY is not set. AI features will show a friendly error.');
     if (isPublic() && pinIsWeak()) console.warn('WARNING: public host with a weak TEACHER_PIN: the teacher area is disabled until a PIN of 8+ characters is set.');
     else if (config.teacherPin === 'change-me') console.warn('WARNING: TEACHER_PIN is the default. Set it in .env.');

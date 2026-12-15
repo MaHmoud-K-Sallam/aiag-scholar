@@ -38,7 +38,7 @@ export async function initDb({ dataFile = config.dataFile, databaseUrl = config.
     const { default: pg } = await import('pg');
     pool = new pg.Pool({ connectionString: databaseUrl, max: 3 });
     await pool.query('CREATE TABLE IF NOT EXISTS aiag_store (id text PRIMARY KEY, data jsonb NOT NULL, updated_at timestamptz NOT NULL DEFAULT now())');
-    const r = await pool.query("SELECT data FROM aiag_store WHERE id = 'main'");
+    const r = await pool.query('SELECT data FROM aiag_store WHERE id = $1', [config.storeId]);
     data = { ...EMPTY(), ...(r.rows[0]?.data || {}) };
     if (!r.rows.length) await writePg();
     return data;
@@ -57,8 +57,8 @@ export async function initDb({ dataFile = config.dataFile, databaseUrl = config.
 function writePg() {
   const json = JSON.stringify(data);
   pgWrite = pgWrite.then(() => pool.query(
-    "INSERT INTO aiag_store (id, data, updated_at) VALUES ('main', $1::jsonb, now()) ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = now()",
-    [json],
+    'INSERT INTO aiag_store (id, data, updated_at) VALUES ($1, $2::jsonb, now()) ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = now()',
+    [config.storeId, json],
   )).catch((e) => console.error('[db] save failed:', e.message));
   return pgWrite;
 }
