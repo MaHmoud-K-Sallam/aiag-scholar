@@ -4,6 +4,7 @@
  */
 import { useRef, useState } from 'react';
 import { Spinner } from './common.jsx';
+import { apiUrl } from '../api.js';
 
 export const ACCEPT = '.txt,.pdf,.docx,.pptx,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation';
 
@@ -18,7 +19,7 @@ export default function FileImport({ onText, onError, label = 'Upload a file' })
     if (file.size > 15 * 1024 * 1024) { onError?.(new Error('That file is too large (maximum 15 MB).')); return; }
     setBusy(true); onError?.(null);
     try {
-      const res = await fetch(`/api/extract?name=${encodeURIComponent(file.name)}`, {
+      const res = await fetch(apiUrl(`/extract?name=${encodeURIComponent(file.name)}`), {
         method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file,
       });
       const data = await res.json().catch(() => ({}));

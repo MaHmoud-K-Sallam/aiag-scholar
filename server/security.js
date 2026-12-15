@@ -19,6 +19,23 @@ export function securityHeaders(_req, res, next) {
   next();
 }
 
+/**
+ * CORS for a frontend hosted elsewhere (e.g. GitHub Pages calling the Render server).
+ * Only origins listed in CORS_ORIGINS (comma-separated) are allowed; none by default.
+ */
+export function cors(req, res, next) {
+  const origin = req.get('origin');
+  if (origin && config.corsOrigins.includes(origin.replace(/\/+$/, ''))) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-teacher-pin');
+    res.setHeader('Access-Control-Max-Age', '600');
+    if (req.method === 'OPTIONS') return res.status(204).end();
+  }
+  next();
+}
+
 const buckets = new Map();
 function hit(key, max, windowMs) {
   const t = Date.now();

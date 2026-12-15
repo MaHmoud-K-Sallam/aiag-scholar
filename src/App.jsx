@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import StudentApp from './student/StudentApp.jsx';
 import TeacherApp from './teacher/TeacherApp.jsx';
 import About from './About.jsx';
+import ServerStatus from './components/ServerStatus.jsx';
 
 const useHash = () => {
   const [hash, setHash] = useState(window.location.hash);
@@ -20,7 +21,11 @@ const useHash = () => {
 
 export default function App() {
   const hash = useHash();
-  if (hash.startsWith('#/teacher')) return <TeacherApp />;
   if (hash.startsWith('#/about')) return <About />;
-  return <StudentApp />;
+  return (
+    <>
+      <ServerStatus />
+      {hash.startsWith('#/teacher') ? <TeacherApp /> : <StudentApp />}
+    </>
+  );
 }

@@ -20,6 +20,8 @@ export const config = {
   host: process.env.HOST || '127.0.0.1',
   // Behind a hosting proxy (Render sets RENDER=true): trust X-Forwarded-For for per-IP limits.
   trustProxy: Boolean(process.env.TRUST_PROXY || process.env.RENDER),
+  // Websites allowed to call this API from another address (e.g. the GitHub Pages copy).
+  corsOrigins: (process.env.CORS_ORIGINS || '').split(',').map((s) => s.trim().replace(/\/+$/, '')).filter(Boolean),
   // Optional Postgres connection (e.g. a free Neon database). Without it, data is kept in data/db.json.
   databaseUrl: process.env.DATABASE_URL || '',
   // Optional safety cap on AI requests per day for the whole app (0 = no cap).

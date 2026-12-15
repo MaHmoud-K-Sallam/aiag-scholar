@@ -61,6 +61,13 @@ GitHub stores the code; **Render** runs it, because GitHub Pages can only host s
    - `DATABASE_URL`: the Neon connection string
 3. Wait for the build (about 3 minutes). Your site is at `https://aiag-scholar.onrender.com` (or similar). The About page is at `/#/about`.
 
+**GitHub Pages copy (optional).** `.github/workflows/pages.yml` builds the site and publishes it at `https://<user>.github.io/aiag-scholar/` on every push. GitHub Pages only hosts the website itself, so it sends its AI and data requests to the Render server:
+1. In the GitHub repo, go to **Settings → Secrets and variables → Actions → Variables** and add `API_BASE_URL` = your Render address (e.g. `https://aiag-scholar.onrender.com`).
+2. On Render, `CORS_ORIGINS` must contain the Pages address (`https://<user>.github.io`). It is already set in `render.yaml`.
+3. Re-run the "Deploy site to GitHub Pages" workflow (Actions tab).
+
+Until `API_BASE_URL` is set, the Pages copy shows a notice that the server is not connected; the About page works.
+
 Notes:
 - The free Render plan sleeps after about 15 minutes without visitors; the first visit after that takes about a minute to wake up. Open the site a few minutes before a class or judging session.
 - Protection for a public site is built in:

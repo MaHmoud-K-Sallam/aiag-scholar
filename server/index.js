@@ -17,7 +17,7 @@ import { extractText } from './extract.js';
 import { countWords } from '../shared/text.js';
 import { aiConfigured } from './gemini.js';
 import { seedDefaultPassage } from './seed.js';
-import { securityHeaders, ipLimit, isPublic, pinIsWeak } from './security.js';
+import { securityHeaders, cors, ipLimit, isPublic, pinIsWeak } from './security.js';
 import studentsRouter from './routes/students.js';
 import passagesRouter from './routes/passages.js';
 import sessionsRouter from './routes/sessions.js';
@@ -34,6 +34,7 @@ export async function createApp({ dataFile, databaseUrl } = {}) {
   app.disable('x-powered-by');
   if (config.trustProxy) app.set('trust proxy', 1);
   app.use(securityHeaders);
+  app.use('/api', cors);
 
   // File upload for passages / practice texts: raw bytes, file name in ?name=
   app.post('/api/extract', ipLimit('extract', 20, 60_000), express.raw({ type: () => true, limit: '15mb' }), wrap(async (req, res) => {

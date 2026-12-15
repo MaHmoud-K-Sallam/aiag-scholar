@@ -3,7 +3,27 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 process.env.FORCE_IP_LIMITS = '1';
-const { ipLimit, pinBlocked, pinFailed, securityHeaders } = await import('../server/security.js');
+process.env.CORS_ORIGINS = 'https://mahmoud-k-sallam.github.io/';
+const { ipLimit, pinBlocked, pinFailed, securityHeaders, cors } = await import('../server/security.js');
+
+test('CORS: only listed origins are allowed; preflight answered', () => {
+  const mk = (origin, method = 'GET') => {
+    const h = {}; let status = null; let nexted = false;
+    const req = { method, get: (k) => (k === 'origin' ? origin : undefined) };
+    const res = { setHeader: (k, v) => { h[k] = v; }, status: (s) => { status = s; return { end: () => {} }; } };
+    cors(req, res, () => { nexted = true; });
+    return { h, status, nexted };
+  };
+  const ok = mk('https://mahmoud-k-sallam.github.io');
+  assert.equal(ok.h['Access-Control-Allow-Origin'], 'https://mahmoud-k-sallam.github.io');
+  assert.match(ok.h['Access-Control-Allow-Headers'], /x-teacher-pin/);
+  const pre = mk('https://mahmoud-k-sallam.github.io', 'OPTIONS');
+  assert.equal(pre.status, 204);
+  assert.equal(pre.nexted, false);
+  const evil = mk('https://evil.example');
+  assert.equal(evil.h['Access-Control-Allow-Origin'], undefined);
+  assert.equal(evil.nexted, true);
+});
 
 const run = (mw, req) => new Promise((resolve) => mw(req, {}, (err) => resolve(err)));
 

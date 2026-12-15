@@ -4,6 +4,15 @@
  */
 const TEACHER_KEY = 'aiag.teacherPin';
 
+/**
+ * Where the API lives. Empty = same site (local dev, or the server serving the app).
+ * On GitHub Pages it is the online server, set at build time (VITE_API_BASE).
+ */
+export const API_BASE = (import.meta.env.VITE_API_BASE || '').replace(/\/+$/, '');
+export const apiUrl = (path) => `${API_BASE}/api${path}`;
+/** True when this build is a static site (e.g. GitHub Pages) with a separate server. */
+export const isStaticBuild = Boolean(import.meta.env.VITE_STATIC_SITE);
+
 export const teacherPin = {
   get: () => sessionStorage.getItem(TEACHER_KEY) || '',
   set: (pin) => sessionStorage.setItem(TEACHER_KEY, pin),
@@ -15,7 +24,7 @@ export async function api(method, url, body, { teacher = false, raw = false } = 
   if (teacher) headers['x-teacher-pin'] = teacherPin.get();
   let res;
   try {
-    res = await fetch(`/api${url}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    res = await fetch(apiUrl(url), { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
   } catch {
     throw new Error('Cannot reach the AIAG Scholar server. Is it running? (npm run dev)');
   }

@@ -1,0 +1,53 @@
+# Builds the React site and publishes it on GitHub Pages on every push to main.
+#
+# GitHub Pages can only host the website itself (static files). The AI and the
+# data run on the AIAG Scholar server (e.g. Render). To connect them, set the
+# repository variable API_BASE_URL (Settings > Secrets and variables > Actions >
+# Variables), e.g. https://aiag-scholar.onrender.com, then re-run this workflow.
+name: Deploy site to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Build the site
+        run: npm run build
+        env:
+          VITE_BASE: /${{ github.event.repository.name }}/
+          VITE_API_BASE: ${{ vars.API_BASE_URL }}
+          VITE_STATIC_SITE: "1"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
