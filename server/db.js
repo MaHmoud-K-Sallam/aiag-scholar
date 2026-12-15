@@ -30,13 +30,24 @@ let pgTimer = null;
 let pgWrite = Promise.resolve();
 
 /**
+ * Tidy a pasted connection string: accept `psql 'postgresql://...'` or quoted values,
+ * and request full certificate checks explicitly (what pg already does for
+ * sslmode=require; saying so removes pg's warning).
+ */
+export function cleanDbUrl(raw) {
+  let u = String(raw).trim().replace(/^psql\s+/i, '').replace(/^['"]|['"]$/g, '').trim();
+  u = u.replace(/([?&])sslmode=(require|prefer|verify-ca)\b/i, '$1sslmode=verify-full');
+  return u;
+}
+
+/**
  * Load (or create) the store.
  * @param {{dataFile?: string, databaseUrl?: string}} [opts]
  */
 export async function initDb({ dataFile = config.dataFile, databaseUrl = config.databaseUrl } = {}) {
   if (databaseUrl) {
     const { default: pg } = await import('pg');
-    pool = new pg.Pool({ connectionString: databaseUrl, max: 3 });
+    pool = new pg.Pool({ connectionString: cleanDbUrl(databaseUrl), max: 3 });
     await pool.query('CREATE TABLE IF NOT EXISTS aiag_store (id text PRIMARY KEY, data jsonb NOT NULL, updated_at timestamptz NOT NULL DEFAULT now())');
     const r = await pool.query('SELECT data FROM aiag_store WHERE id = $1', [config.storeId]);
     data = { ...EMPTY(), ...(r.rows[0]?.data || {}) };
