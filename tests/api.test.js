@@ -17,6 +17,8 @@ test('health reports AI configured', async () => {
   const r = await h.api('GET', '/health');
   assert.equal(r.status, 200);
   assert.equal(r.body.aiConfigured, true);
+  assert.equal(r.body.teacherArea, 'ready');
+  assert.ok(!JSON.stringify(r.body).includes('test-pin'));
 });
 
 test('students: consent required, anonymous code, balanced random groups', async () => {

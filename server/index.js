@@ -46,7 +46,12 @@ export async function createApp({ dataFile, databaseUrl } = {}) {
 
   app.use(express.json({ limit: '300kb' }));
 
-  app.get('/api/health', (_req, res) => res.json({ ok: true, aiConfigured: aiConfigured() }));
+  // Health + setup status. Teacher status never reveals the PIN or its length.
+  app.get('/api/health', (_req, res) => res.json({
+    ok: true,
+    aiConfigured: aiConfigured(),
+    teacherArea: !process.env.TEACHER_PIN ? 'pin-missing' : (isPublic() && pinIsWeak() ? 'pin-too-weak' : 'ready'),
+  }));
   // Per-device limits (in addition to the per-student AI limit) for a public site.
   app.post('/api/students', ipLimit('students', 30, 60 * 60_000, 'Too many new codes from this device. Please use your existing code.'));
   app.use('/api/ai', ipLimit('ai', 60, 60_000));
